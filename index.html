@@ -1,0 +1,513 @@
+import React, { useState, useMemo } from 'react';
+import { 
+  Activity, 
+  AlertTriangle, 
+  Armchair, 
+  Brain, 
+  CheckCircle2, 
+  ClipboardCheck, 
+  FileText, 
+  Heart, 
+  Home, 
+  Info, 
+  LayoutDashboard, 
+  Pill, 
+  User, 
+  Users,
+  XCircle,
+  Accessibility,
+  Thermometer,
+  Utensils
+} from 'lucide-react';
+
+// --- Data Constants based on User Input ---
+
+const CLIENT_DATA = {
+  demographics: {
+    age: "Late 50s",
+    gender: "Female",
+    qsiLevel: "5 (Intensive)",
+    funding: "iBudget (Residential Habilitation - Moderate)",
+    referralSource: "General Referral (30-day notice from current home)"
+  },
+  diagnoses: [
+    "Spina Bifida with Myelomeningocele",
+    "Status-post Urinary Diversion (Urostomy)",
+    "Chronic Musculoskeletal/Neurologic Issues",
+    "History of Right Hip/Leg Fracture",
+    "GERD (Gastroesophageal Reflux Disease)",
+    "Vision Impairment (Elevated Intra-ocular pressure)",
+    "Bilateral Mild Hearing Loss",
+    "Bowel Incontinence"
+  ],
+  mobility: {
+    status: "Wheelchair Dependent",
+    transfer: "Requires assistance for all transfers",
+    evacuation: "Total assistance required",
+    vehicleNeeds: "Sedan-style or Wheelchair Accessible (No high SUVs/Vans without lifts)",
+    fallRisk: "High (History of serious fracture)"
+  },
+  care: {
+    toileting: "Assistance with urostomy bag (daily cleaning + vinegar flushes) & diapers.",
+    hygiene: "Hands-on help for showering/grooming.",
+    skin: "History of pressure sores & wound care. Requires monitoring.",
+    diet: "Independent eating. Avoid spicy foods (GERD).",
+    meds: "History of self-admin, but requires monitoring due to recent refusals."
+  },
+  behavioral: {
+    strengths: "Cognitively intact, clear communication, self-advocate.",
+    concerns: "Recent grief (loss of parents), talking to self, medication refusal.",
+    triggers: "Loss of control, unpredictability, grief.",
+    interests: "Genealogy, Computer/Online games, Crafting, Shopping."
+  },
+  allergies: [
+        "Specific Antibiotics (Caution due to C. Diff history)",
+        "Cigarette Smoke (Adverse reaction)",
+        "Various specific medications"
+  ]
+};
+
+// --- Sub-Components ---
+
+const StatCard = ({ icon: Icon, title, value, colorClass = "bg-white" }) => (
+  <div className={`${colorClass} p-4 rounded-lg shadow-sm border border-slate-200 flex items-start space-x-4`}>
+    <div className="p-3 bg-blue-50 rounded-full">
+      <Icon className="w-6 h-6 text-blue-600" />
+    </div>
+    <div>
+      <h3 className="text-sm font-medium text-slate-500">{title}</h3>
+      <p className="text-lg font-bold text-slate-800">{value}</p>
+    </div>
+  </div>
+);
+
+const SectionHeader = ({ title, icon: Icon }) => (
+  <div className="flex items-center space-x-2 mb-4 pb-2 border-b border-slate-200">
+    <Icon className="w-5 h-5 text-teal-600" />
+    <h2 className="text-xl font-bold text-slate-800">{title}</h2>
+  </div>
+);
+
+const RiskBadge = ({ level, label }) => {
+  const colors = {
+    High: "bg-red-100 text-red-800 border-red-200",
+    Moderate: "bg-amber-100 text-amber-800 border-amber-200",
+    Low: "bg-green-100 text-green-800 border-green-200",
+  };
+  return (
+    <span className={`px-3 py-1 rounded-full text-xs font-bold border ${colors[level] || colors.Low}`}>
+      {level}: {label}
+    </span>
+  );
+};
+
+// --- Main Dashboard Views ---
+
+const OverviewTab = () => (
+  <div className="space-y-6">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <StatCard icon={User} title="Age / Gender" value={`${CLIENT_DATA.demographics.age} / ${CLIENT_DATA.demographics.gender}`} />
+      <StatCard icon={Activity} title="QSI Support Level" value={CLIENT_DATA.demographics.qsiLevel} />
+      <StatCard icon={Home} title="Current Status" value="30-Day Notice Given" />
+      <StatCard icon={Heart} title="Key Strength" value="No Aggression / Self-Advocate" />
+    </div>
+
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Primary Diagnosis & Risks */}
+      <div className="lg:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <SectionHeader title="Clinical Snapshot" icon={Activity} />
+        <div className="space-y-4">
+          <div>
+            <h3 className="font-semibold text-slate-700 mb-2">Primary Diagnoses</h3>
+            <div className="flex flex-wrap gap-2">
+              {CLIENT_DATA.diagnoses.map((d, i) => (
+                <span key={i} className="px-2 py-1 bg-slate-100 text-slate-700 text-sm rounded border border-slate-200">
+                  {d}
+                </span>
+              ))}
+            </div>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+            <div className="bg-red-50 p-4 rounded-lg border border-red-100">
+              <h4 className="font-bold text-red-700 flex items-center mb-2">
+                <AlertTriangle className="w-4 h-4 mr-2" /> Critical Risks
+              </h4>
+              <ul className="list-disc list-inside text-sm text-red-800 space-y-1">
+                <li>High Fall Risk (History of hip fracture)</li>
+                <li>Infection Risk (Ostomy care required)</li>
+                <li>Skin Breakdown (History of pressure sores)</li>
+              </ul>
+            </div>
+            <div className="bg-blue-50 p-4 rounded-lg border border-blue-100">
+              <h4 className="font-bold text-blue-700 flex items-center mb-2">
+                <Info className="w-4 h-4 mr-2" /> Key Care Needs
+              </h4>
+              <ul className="list-disc list-inside text-sm text-blue-800 space-y-1">
+                <li>Total Transfer Assistance</li>
+                <li>Daily Urostomy Flushes (Vinegar)</li>
+                <li>Smoke-Free Environment Mandatory</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Quick Profile */}
+      <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <SectionHeader title="Profile Highlights" icon={User} />
+        <div className="space-y-4 text-sm text-slate-600">
+          <p><strong className="text-slate-800">Communication:</strong> Clear, English speaking. Independent.</p>
+          <p><strong className="text-slate-800">Cognition:</strong> Intact, capable of decision making.</p>
+          <p><strong className="text-slate-800">Social:</strong> Loves genealogy, computers, and shopping.</p>
+          <div className="pt-4 border-t border-slate-100">
+            <h4 className="font-semibold text-slate-700 mb-2">Recent Life Events</h4>
+            <p className="italic text-slate-500">Both parents passed away in 2025. Recent transition to group home. Struggling with grief adjustment.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+const MedicalTab = () => (
+  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+      <SectionHeader title="Physical Care Needs" icon={Accessibility} />
+      <div className="space-y-6">
+        <div>
+          <h3 className="font-semibold text-teal-700">Mobility & Transfers</h3>
+          <p className="text-sm text-slate-600 mt-1">{CLIENT_DATA.mobility.status}. {CLIENT_DATA.mobility.transfer}.</p>
+          <div className="mt-2 p-3 bg-amber-50 border-l-4 border-amber-400 text-amber-800 text-sm">
+            <strong>Vehicle Alert:</strong> {CLIENT_DATA.mobility.vehicleNeeds}
+          </div>
+        </div>
+        
+        <div className="border-t pt-4">
+          <h3 className="font-semibold text-teal-700">Ostomy & Toileting</h3>
+          <ul className="list-disc list-inside text-sm text-slate-600 mt-2 space-y-1">
+            <li>Urostomy bag requires daily cleaning.</li>
+            <li><strong>Protocol:</strong> Periodic vinegar flushes to prevent infection.</li>
+            <li>Bowel incontinence managed with diapers/wipes.</li>
+            <li>Requires hands-on assistance.</li>
+          </ul>
+        </div>
+
+        <div className="border-t pt-4">
+          <h3 className="font-semibold text-teal-700">Skin Integrity</h3>
+          <p className="text-sm text-slate-600 mt-1">History of pressure sores and C. Diff. Requires meticulous hygiene and position changes.</p>
+        </div>
+      </div>
+    </div>
+
+    <div className="space-y-6">
+      <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <SectionHeader title="Medications & Allergies" icon={Pill} />
+        <div className="space-y-4">
+          <div>
+            <h4 className="font-bold text-red-600 mb-2">Allergy Alerts</h4>
+            <div className="flex flex-wrap gap-2">
+              {CLIENT_DATA.allergies.map((a, i) => (
+                <span key={i} className="px-2 py-1 bg-red-50 text-red-700 text-xs font-bold rounded border border-red-100 uppercase">
+                  {a}
+                </span>
+              ))}
+            </div>
+          </div>
+          
+          <div>
+            <h4 className="font-bold text-slate-700 mb-2">Current Med Classes</h4>
+            <ul className="grid grid-cols-2 gap-2 text-sm text-slate-600">
+              <li>• PPI (Acid Reflux)</li>
+              <li>• Antihistamines</li>
+              <li>• Anticholinergic Spray</li>
+              <li>• Vitamins (B12, D, C)</li>
+              <li>• Cranberry Supplement</li>
+              <li>• Atypical Antipsychotic (Low dose)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <SectionHeader title="Dietary & Sensory" icon={Utensils} />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+           <div>
+             <strong className="block text-slate-700">Diet</strong>
+             <span className="text-slate-600">No spicy foods (GERD). Independent eater.</span>
+           </div>
+           <div>
+             <strong className="block text-slate-700">Vision</strong>
+             <span className="text-slate-600">Glaucoma risk, wears glasses.</span>
+           </div>
+           <div>
+             <strong className="block text-slate-700">Hearing</strong>
+             <span className="text-slate-600">Mild loss. Needs clear English speakers.</span>
+           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+const BehaviorTab = () => (
+  <div className="space-y-6">
+    <div className="bg-indigo-50 p-6 rounded-xl border border-indigo-100">
+      <h2 className="text-lg font-bold text-indigo-800 mb-2">Mental Health Context</h2>
+      <p className="text-indigo-900 text-sm">
+        Client is cognitively intact but experiencing significant grief following the death of both parents in 2025. 
+        Recent behaviors (talking to self, medication refusal) appear linked to this loss and physical decline rather than long-standing psychiatric illness.
+      </p>
+    </div>
+
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <h3 className="font-bold text-slate-700 flex items-center mb-4">
+          <CheckCircle2 className="w-5 h-5 text-green-500 mr-2" />
+          Positive Indicators
+        </h3>
+        <ul className="space-y-3 text-sm text-slate-600">
+          <li className="flex items-start"><span className="mr-2">•</span> No physical aggression history.</li>
+          <li className="flex items-start"><span className="mr-2">•</span> No property destruction.</li>
+          <li className="flex items-start"><span className="mr-2">•</span> No elopement risk.</li>
+          <li className="flex items-start"><span className="mr-2">•</span> No inappropriate sexual behavior.</li>
+          <li className="flex items-start"><span className="mr-2">•</span> Strong self-advocacy skills.</li>
+        </ul>
+      </div>
+
+      <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <h3 className="font-bold text-slate-700 flex items-center mb-4">
+          <AlertTriangle className="w-5 h-5 text-amber-500 mr-2" />
+          Triggers & Needs
+        </h3>
+        <ul className="space-y-3 text-sm text-slate-600">
+          <li className="flex items-start"><span className="mr-2">•</span> Can be demanding ("Right now").</li>
+          <li className="flex items-start"><span className="mr-2">•</span> Struggles with unpredictability.</li>
+          <li className="flex items-start"><span className="mr-2">•</span> Needs clear timeframes.</li>
+          <li className="flex items-start"><span className="mr-2">•</span> Needs control over schedule.</li>
+        </ul>
+      </div>
+
+      <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <h3 className="font-bold text-slate-700 flex items-center mb-4">
+          <Brain className="w-5 h-5 text-purple-500 mr-2" />
+          Interests
+        </h3>
+        <div className="flex flex-wrap gap-2">
+          {CLIENT_DATA.behavioral.interests.split(', ').map((int, i) => (
+             <span key={i} className="px-3 py-1 bg-purple-50 text-purple-700 rounded-full text-xs font-semibold">
+               {int}
+             </span>
+          ))}
+          <span className="px-3 py-1 bg-purple-50 text-purple-700 rounded-full text-xs font-semibold">TV Talk Shows</span>
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+const AssessmentTab = () => {
+  const [checklist, setChecklist] = useState({
+    environment: false,
+    vehicle: false,
+    staffing: false,
+    nursing: false,
+    mentalHealth: false
+  });
+
+  const toggleCheck = (key) => {
+    setChecklist(prev => ({...prev, [key]: !prev[key]}));
+  };
+
+  const allChecked = Object.values(checklist).every(Boolean);
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6">
+      <div className="bg-white p-8 rounded-xl shadow-md border-t-4 border-teal-500">
+        <h2 className="text-2xl font-bold text-slate-800 mb-2">T&T Serenity Care: Fit Evaluation</h2>
+        <p className="text-slate-600 mb-6">
+          Use this checklist to determine if your facility can meet the specific needs of this referral.
+        </p>
+
+        <div className="space-y-4">
+          <div className={`p-4 rounded-lg border cursor-pointer transition-colors ${checklist.environment ? 'bg-green-50 border-green-200' : 'bg-slate-50 border-slate-200'}`} onClick={() => toggleCheck('environment')}>
+            <div className="flex items-start">
+              <div className={`mt-1 mr-3 w-5 h-5 rounded border flex items-center justify-center ${checklist.environment ? 'bg-green-500 border-green-500' : 'bg-white border-slate-300'}`}>
+                {checklist.environment && <CheckCircle2 className="w-4 h-4 text-white" />}
+              </div>
+              <div>
+                <h4 className="font-bold text-slate-800">Physical Environment Accessibility</h4>
+                <p className="text-sm text-slate-600">Home is single-level with a roll-in shower, shower chair, and wide doorways for manual wheelchair maneuvering.</p>
+              </div>
+            </div>
+          </div>
+
+          <div className={`p-4 rounded-lg border cursor-pointer transition-colors ${checklist.vehicle ? 'bg-green-50 border-green-200' : 'bg-slate-50 border-slate-200'}`} onClick={() => toggleCheck('vehicle')}>
+            <div className="flex items-start">
+              <div className={`mt-1 mr-3 w-5 h-5 rounded border flex items-center justify-center ${checklist.vehicle ? 'bg-green-500 border-green-500' : 'bg-white border-slate-300'}`}>
+                {checklist.vehicle && <CheckCircle2 className="w-4 h-4 text-white" />}
+              </div>
+              <div>
+                <h4 className="font-bold text-slate-800">Transportation Compatibility</h4>
+                <p className="text-sm text-slate-600">We have a sedan or a lift-equipped van. (Client cannot step up into high SUVs/Vans).</p>
+              </div>
+            </div>
+          </div>
+
+          <div className={`p-4 rounded-lg border cursor-pointer transition-colors ${checklist.staffing ? 'bg-green-50 border-green-200' : 'bg-slate-50 border-slate-200'}`} onClick={() => toggleCheck('staffing')}>
+            <div className="flex items-start">
+              <div className={`mt-1 mr-3 w-5 h-5 rounded border flex items-center justify-center ${checklist.staffing ? 'bg-green-500 border-green-500' : 'bg-white border-slate-300'}`}>
+                {checklist.staffing && <CheckCircle2 className="w-4 h-4 text-white" />}
+              </div>
+              <div>
+                <h4 className="font-bold text-slate-800">Staffing Capability (Physical)</h4>
+                <p className="text-sm text-slate-600">Ratios allow for 24/7 hands-on assistance with transfers, toileting, and emergency evacuation.</p>
+              </div>
+            </div>
+          </div>
+
+          <div className={`p-4 rounded-lg border cursor-pointer transition-colors ${checklist.nursing ? 'bg-green-50 border-green-200' : 'bg-slate-50 border-slate-200'}`} onClick={() => toggleCheck('nursing')}>
+            <div className="flex items-start">
+              <div className={`mt-1 mr-3 w-5 h-5 rounded border flex items-center justify-center ${checklist.nursing ? 'bg-green-500 border-green-500' : 'bg-white border-slate-300'}`}>
+                {checklist.nursing && <CheckCircle2 className="w-4 h-4 text-white" />}
+              </div>
+              <div>
+                <h4 className="font-bold text-slate-800">Clinical Training</h4>
+                <p className="text-sm text-slate-600">Staff trained in ostomy/urostomy care (vinegar flushes), bowel management, and pressure sore prevention.</p>
+              </div>
+            </div>
+          </div>
+
+           <div className={`p-4 rounded-lg border cursor-pointer transition-colors ${checklist.mentalHealth ? 'bg-green-50 border-green-200' : 'bg-slate-50 border-slate-200'}`} onClick={() => toggleCheck('mentalHealth')}>
+            <div className="flex items-start">
+              <div className={`mt-1 mr-3 w-5 h-5 rounded border flex items-center justify-center ${checklist.mentalHealth ? 'bg-green-500 border-green-500' : 'bg-white border-slate-300'}`}>
+                {checklist.mentalHealth && <CheckCircle2 className="w-4 h-4 text-white" />}
+              </div>
+              <div>
+                <h4 className="font-bold text-slate-800">Mental Health Coordination</h4>
+                <p className="text-sm text-slate-600">Prepared to coordinate with psychiatric providers for grief support and medication management.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-8 p-6 bg-slate-50 rounded-xl border border-slate-200 flex flex-col md:flex-row items-center justify-between">
+          <div>
+            <h3 className="text-lg font-bold text-slate-800">Final Recommendation</h3>
+            <p className="text-sm text-slate-500">Based on prompt logic</p>
+          </div>
+          <div className="mt-4 md:mt-0">
+            {allChecked ? (
+               <div className="flex items-center space-x-2 px-6 py-3 bg-green-600 text-white rounded-lg shadow font-bold">
+                 <CheckCircle2 className="w-6 h-6" />
+                 <span>Strong Candidate - Admit</span>
+               </div>
+            ) : (
+              <div className="flex items-center space-x-2 px-6 py-3 bg-amber-500 text-white rounded-lg shadow font-bold">
+                <AlertTriangle className="w-6 h-6" />
+                <span>Conditional Fit - Verify Resources</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// --- Main Layout ---
+
+export default function ReferralDashboard() {
+  const [activeTab, setActiveTab] = useState('overview');
+
+  const navItems = [
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'medical', label: 'Medical & Mobility', icon: Thermometer },
+    { id: 'behavioral', label: 'Behavioral & Social', icon: Brain },
+    { id: 'assessment', label: 'Assessment Tool', icon: ClipboardCheck },
+  ];
+
+  return (
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
+      {/* Sidebar Navigation */}
+      <div className="fixed top-0 left-0 h-full w-64 bg-teal-900 text-white hidden md:flex flex-col shadow-2xl z-20">
+        <div className="p-6 border-b border-teal-800">
+          <h1 className="text-xl font-bold tracking-wider">T&T SERENITY CARE</h1>
+          <p className="text-xs text-teal-300 mt-1 uppercase tracking-widest">Referral Dashboard</p>
+        </div>
+        
+        <nav className="flex-1 py-6 space-y-2">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id)}
+              className={`w-full flex items-center px-6 py-3 transition-all duration-200 ${
+                activeTab === item.id 
+                  ? 'bg-teal-800 text-white border-r-4 border-teal-400' 
+                  : 'text-teal-100 hover:bg-teal-800 hover:text-white'
+              }`}
+            >
+              <item.icon className="w-5 h-5 mr-3" />
+              <span className="font-medium">{item.label}</span>
+            </button>
+          ))}
+        </nav>
+
+        <div className="p-6 border-t border-teal-800">
+          <div className="bg-teal-800 rounded-lg p-4">
+            <p className="text-xs text-teal-300 font-bold uppercase mb-2">Active Referral</p>
+            <div className="flex items-center space-x-3">
+              <div className="w-8 h-8 rounded-full bg-teal-600 flex items-center justify-center text-xs font-bold">JD</div>
+              <div>
+                <p className="text-sm font-bold">Jane Doe (De-ID)</p>
+                <p className="text-xs text-teal-200">Ref ID: #2025-APD</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Header */}
+      <div className="md:hidden bg-teal-900 text-white p-4 flex items-center justify-between sticky top-0 z-30">
+        <span className="font-bold">T&T Serenity Care</span>
+        <div className="flex space-x-4">
+           {navItems.map((item) => (
+             <button key={item.id} onClick={() => setActiveTab(item.id)} className={`${activeTab === item.id ? 'text-teal-300' : 'text-white'}`}>
+                <item.icon className="w-6 h-6" />
+             </button>
+           ))}
+        </div>
+      </div>
+
+      {/* Main Content Area */}
+      <main className="md:ml-64 p-6 lg:p-10 transition-all">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex flex-col md:flex-row md:items-center justify-between mb-8">
+            <div>
+              <h2 className="text-2xl font-bold text-slate-800">Referral Evaluation</h2>
+              <p className="text-slate-500 mt-1">Reviewing capabilities for prospective resident.</p>
+            </div>
+            <div className="mt-4 md:mt-0 flex items-center space-x-3">
+              <span className="px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm font-semibold text-slate-600 shadow-sm">
+                APD Support Level: 5
+              </span>
+              <button 
+                onClick={() => setActiveTab('assessment')}
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold shadow-sm transition-colors"
+              >
+                Start Assessment
+              </button>
+            </div>
+          </div>
+
+          <div className="transition-opacity duration-300">
+            {activeTab === 'overview' && <OverviewTab />}
+            {activeTab === 'medical' && <MedicalTab />}
+            {activeTab === 'behavioral' && <BehaviorTab />}
+            {activeTab === 'assessment' && <AssessmentTab />}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
